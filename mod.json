@@ -8,7 +8,7 @@
 	"name": "Route Lab",
 	"version": "v0.2.0",
 	"developers": ["NotYourKrixy"],
-	"description": "Find, watch, and replay verified Geometry Dash routes. Choose whether finished replays count toward your progress.",
+	"description": "A Geometry Dash Geode mod for finding, previewing, and replaying routes through classic levels.",
 	"tags": ["gameplay", "utility", "cheat"],
 	"settings": {
 		"record-solution-completion": {
