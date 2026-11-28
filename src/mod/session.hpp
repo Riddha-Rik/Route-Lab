@@ -30,6 +30,7 @@ inline void uiSessionBase(int levelId) {
     resetSecsolveSession();
     g_cfg = Config{};
     g_cfg.enabled = true;
+    g_cfg.recordSolutionCompletion = Mod::get()->getSettingValue<bool>("record-solution-completion");
     g_cfg.levelId = levelId;
     g_cfg.quitWhenDone = false; // a UI-started session does not quit the app
     g_cfg.noTrace = true;
@@ -128,9 +129,9 @@ inline bool uiConfigureSession(int levelId) {
             // does not start Replay without the file, so what reaches here is a file that exists
             // and does not load.
             log::info("panel: no solution file for lv{} ({}) -> normal play", levelId, name);
-            notify::show(g_uiCoins ? "gdsolver: no coin solution file for this level - "
+            notify::show(g_uiCoins ? "Route Lab: no coin route saved - "
                                      "choose Solve with Coins on"
-                                   : "gdsolver: no solution file for this level - "
+                                   : "Route Lab: no route saved - "
                                      "choose Solve",
                          NotificationIcon::Warning, 4.f);
             return false;

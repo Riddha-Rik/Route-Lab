@@ -7991,7 +7991,7 @@ inline void start(GJBaseGameLayer* l) {
         if (!st.unsupported.empty()) {
             writeResult("dpsolve: unsupported level - " + st.unsupported
                         + ". Nothing was searched and no plan was produced.");
-            notify::show("gdsolver: unsupported level - " + st.unsupported,
+            notify::show("Route Lab: unsupported level - " + st.unsupported,
                          NotificationIcon::Error, 6.f);
             g_paused = true;
             endSession("unsupported_level");
@@ -10915,7 +10915,7 @@ inline bool escalate() {
         const char* what;
         g_waveRelaxed = true;
         what = "the wave behaviour (button floor) is dropped for this stretch";
-        notify::show("gdsolver: no route kept the wave's behaviour - continuing with Avoid glitches only",
+        notify::show("Route Lab: no route kept the wave's behaviour - continuing with Avoid glitches only",
                      NotificationIcon::Warning, 6.f);
         g_waveRelaxedX = g_hudVerifiedX;
         writeResult(std::string("dpsolve:   no anchor - ") + what);
@@ -11240,7 +11240,7 @@ inline void poll() {
             g_realtimeOverride = true;
             if (auto* pl = PlayLayer::get()) pl->resetLevel();
         }
-        notify::show("gdsolver: solved - replaying the solution",
+        notify::show("Route Lab: solved - replaying the solution",
                      NotificationIcon::Success, 4.f);
         return;
     }

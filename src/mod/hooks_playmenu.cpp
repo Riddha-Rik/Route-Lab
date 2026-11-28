@@ -192,14 +192,13 @@ inline LevelFacts readLevel(GJGameLevel* level, bool mainLevel) {
 inline const char* describe(int mode, bool coins) {
     switch (mode) {
         case UI_MODE_REPLAY:
-            return coins ? "Play back the stored coin solution for this level."
-                         : "Play back the stored solution for this level.";
+            return coins ? "Watch the saved route that collects every coin."
+                         : "Watch a saved route from the beginning.";
         case UI_MODE_SOLVE:
-            return coins ? "Solve for the end and every coin here and now,\n"
-                           "then play the solution through."
-                         : "Solve the level here and now,\nthen play the solution through.";
+            return coins ? "Find a route through every coin and watch the replay."
+                         : "Find a route to the finish and watch the replay.";
         default:
-            return "Play it yourself. The mod stays idle,\nand your progress records as usual.";
+            return "Play the level yourself. Your progress saves normally.";
     }
 }
 
@@ -212,6 +211,7 @@ inline const cocos2d::ccColor3B kRefused{255, 140, 140};
 inline const cocos2d::ccColor3B kWarnRed{255, 100, 100};
 inline const cocos2d::ccColor3B kWarnYellow{255, 215, 70};
 inline const cocos2d::ccColor3B kInfoBlue{160, 205, 255};
+inline const cocos2d::ccColor3B kRouteAccent{123, 239, 217};
 
 // What each search choice is: the detail behind Options' (i) button, and the Solve menu's one line.
 inline const char* describeSearch(int s) {
@@ -765,12 +765,17 @@ protected:
             m_coins = g_uiCoins && m_facts.coins > 0;
         }
 
-        this->setTitle("GD Solver");
+        this->setTitle("Route Lab");
         auto* name = CCLabelBMFont::create(level->m_levelName.c_str(), "bigFont.fnt");
         ui::limitNodeWidth(name, 280.f, .45f, .1f);
-        name->setColor({200, 200, 255});
+        name->setColor(kRouteAccent);
         name->setID("level-name"_spr);
         ui::addChildAtPosition(m_mainLayer, name, Anchor::Top, ccp(0, -46));
+        auto* divider = CCLayerColor::create({123, 239, 217, 120}, kW - 64.f, 1.f);
+        divider->ignoreAnchorPointForPosition(false);
+        divider->setAnchorPoint({.5f, .5f});
+        divider->setID("route-divider"_spr);
+        ui::addChildAtPosition(m_mainLayer, divider, Anchor::Top, ccp(0, -63.f));
 
         const char* ids[UI_MODE_COUNT] = {"normal-button"_spr, "replay-button"_spr,
                                           "solve-button"_spr};
@@ -831,10 +836,7 @@ protected:
             ui::addChildAtPosition(m_buttonMenu, m_optBtn, Anchor::TopRight, ccp(-46.f, -22.f));
         }
 
-        // The promise the safety gate makes, where the choice is made (see botDriving).
-        m_note = CCLabelBMFont::create("The bot drives: nothing is recorded.", "chatFont.fnt");
-        m_note->setScale(.6f);
-        m_note->setOpacity(150);
+        m_note = CCLabelBMFont::create("", "chatFont.fnt");
         m_note->setID("bot-note"_spr);
         ui::addChildAtPosition(m_mainLayer, m_note, Anchor::Bottom, ccp(0, kNoteY));
         m_rngNote = makeNote("This level uses random numbers: fixed while the bot drives.",
@@ -872,7 +874,7 @@ protected:
             ui::addChildAtPosition(m_buttonMenu, m_optInfo, Anchor::Bottom, ccp(0, kNoteY + kNoteRow));
         }
 
-        m_startSpr = ButtonSprite::create("Start", "goldFont.fnt", "GJ_button_01.png", .9f);
+        m_startSpr = ButtonSprite::create("Start run", "goldFont.fnt", "GJ_button_01.png", .85f);
         m_startBtn = CCMenuItemSpriteExtra::create(m_startSpr, this,
                                                    menu_selector(Popup::onStart));
         m_startBtn->setID("start-button"_spr);
@@ -943,6 +945,13 @@ protected:
         m_optBtn->setVisible(m_mode == UI_MODE_SOLVE || m_mode == UI_MODE_REPLAY);
         m_optBtn->setEnabled(m_mode == UI_MODE_SOLVE || m_mode == UI_MODE_REPLAY);
         m_note->setVisible(bot);
+        if (bot) {
+            const bool record = Mod::get()->getSettingValue<bool>("record-solution-completion");
+            m_note->setString(record ? "Finished replays can count toward game progress."
+                                     : "Game progress is off for solution replays.");
+            m_note->setColor(record ? kRouteAccent : kInfoBlue);
+            ui::limitNodeWidth(m_note, kW - 30.f, .65f, .35f);
+        }
         // The one line for what Options changed.
         const bool optChanged = m_glitch != UI_GLITCH_OFF || !m_secSolve || m_search != UI_SEARCH_DP;
         {
@@ -994,10 +1003,8 @@ protected:
             }
         }
         m_desc->setString(ok ? describe(m_mode, m_coins)
-                             : (m_coins ? "No stored coin solution for this level yet.\n"
-                                          "Solve it with Coins on first."
-                                        : "No stored solution for this level yet.\n"
-                                          "Solve it first."));
+                             : (m_coins ? "No coin route saved. Select Solve with Coins on."
+                                        : "No route saved. Select Solve to find one."));
         m_desc->setColor(ok ? kWhite : kRefused);
         m_startBtn->setEnabled(ok);
         m_startSpr->setColor(ok ? kWhite : kDim);

@@ -1,3 +1,10 @@
+# Route Lab v0.1.0
+
+* Added Route Lab branding, a new Play menu and replay badge, and the `rik.routelab` mod ID.
+* Added **Record solution completion** for finished replays. Search attempts leave game progress unchanged.
+
+## Upstream GD Solver changelog
+
 # v0.8.1
 
  * **One package for Windows and Android.** `gdsolver.solver.geode` now holds both builds, for Geometry Dash 2.2091

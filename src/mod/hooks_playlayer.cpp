@@ -100,6 +100,9 @@ static void persistWorldApply(GJEffectManager* em) {
 
 class $modify(PlayLayer) {
     GDSOLVER_HOOK_GUARD()
+    struct Fields {
+        long long recordedCompletionAttempt = -1;
+    };
     // Catch auto-checkpoint creation (cfg `ckpttrace=1`). In 2.208 creation and storage are
     // separate, and storage is delayed/retried until the state is safe, so both are marked
     CheckpointObject* markCheckpoint() {
@@ -124,7 +127,17 @@ class $modify(PlayLayer) {
     }
     void showEndLayer() {
         writeResult("endscreen: showEndLayer (results screen)");
-        PlayLayer::showEndLayer();
+        const bool recordCompletion = this == PlayLayer::get() && g_started
+            && m_level && m_level == g_progressLevel
+            && m_fields->recordedCompletionAttempt == g_attemptSerial;
+        {
+            SolutionCompletionScope completion(recordCompletion);
+            PlayLayer::showEndLayer();
+        }
+        if (recordCompletion) {
+            g_progressAtStart = sampleProgress(m_level);
+            AppDelegate::get()->trySaveGame(true);
+        }
     }
     void updateVisibility(float dt) {
         // During fast mode + render skip, the visibility pass is skipped entirely.
@@ -1391,12 +1404,29 @@ class $modify(PlayLayer) {
         // reason above -- the next rerun rebuilds the level underneath it.
         const bool serveRearmed = g_started && g_serveMode && g_serveRearm && !g_cfg.dpSolve;
         const bool takeOver = (g_started && dpsolve::takesOverClear()) || serveRearmed;
+        const bool recordSolutionCompletion = !takeOver && sessionRunning()
+            && g_cfg.recordSolutionCompletion && m_level && m_level == g_progressLevel
+            && !m_isPlatformer && !m_isPracticeMode && !m_isTestMode
+            && !takeover::personDriving() && g_attemptFed && g_tick > 0
+            && g_attempt > static_cast<int>(g_prelude.size())
+            && (!g_cfg.dpSolve || (g_dpShowSolution && !dpsolve::g_showRequest))
+            && (getCurrentPercent() >= 95.f || solver::g_endTriggerFiredTick >= 0
+                || (m_endPortal && m_player1
+                    && m_endPortal->getPositionX() - m_player1->getPositionX() <= g_clearMargin));
         if (!takeOver) {
-            // Everything levelComplete would record -- percentage, best score, completion,
-            // orbs, diamonds, the secret key, coin achievements -- is skipped by GD itself
-            // while this guard is up (see NoRecordGuard).
+            if (recordSolutionCompletion) {
+                restoreProgress();
+                m_fields->recordedCompletionAttempt = g_attemptSerial;
+            }
+            SolutionCompletionScope completion(recordSolutionCompletion);
             NoRecordGuard nr(this);
             PlayLayer::levelComplete();
+        }
+        if (recordSolutionCompletion) {
+            // Future cleanup restores to the record after this accepted clear.
+            const auto completed = sampleProgress(m_level);
+            writeResult("solution completion recorded: " + progressDiff(g_progressAtStart, completed));
+            g_progressAtStart = completed;
         }
         restoreProgress();
         if (g_started) {
@@ -1585,7 +1615,7 @@ class $modify(PlayLayer) {
                     // ...and which version solved it, for the play menu (solvedWithPath).
                     writeSolvedWith(name, Mod::get()->getVersion().toVString());
                     writeResult(std::string("dpsolve: solution saved -> ") + name);
-                    notify::show("gdsolver: solution saved", NotificationIcon::Success, 3.f);
+                    notify::show("Route Lab: route saved", NotificationIcon::Success, 3.f);
                 }
                 // ...and next to it, the map of where the rounds went (itermap.hpp), so the
                 // showing that follows -- and every later replay of this solution -- can draw
@@ -1607,6 +1637,7 @@ class $modify(PlayLayer) {
             // A finished panel replay is left to the original levelComplete's normal clear
             // handling (results screen)
             endSession("level_complete");
+            if (recordSolutionCompletion) AppDelegate::get()->trySaveGame(true);
         }
     }
 };

@@ -14,7 +14,7 @@ using namespace p1;
 // this". See the note on it in config.hpp: gating on a list of modes is what leaked last time.
 // The blocked counts are printed at the end of every session, so whether it is working can
 // always be confirmed
-inline bool statBlockActive() { return recordsHeld(); }
+inline bool statBlockActive() { return recordsBlocked(); }
 // The level's record written for an attempt the bot flew after its session was torn down (config.hpp, recordsHeld): named in result.txt, the first few times, with what became of it, so that a run which
 // leaves the level mid-attempt shows the gate held (or not)
 inline void noteHeld(const char* what, bool refused) {

@@ -1,13 +1,8 @@
-# gdsolver
+# Route Lab
 
-**An automatic TAS solver for Geometry Dash** (2.2091, Windows / Steam, on Geode 6). It
-solves a level by playing it — inside the game, from cold.
+**Route Lab** is NotYourKrixy's MIT-licensed fork of [GD Solver v0.8.1](https://github.com/gdsolver/gdsolver/tree/v0.8.1). It finds routes through classic Geometry Dash levels, verifies them in-game, and plays the results back. The fork adds configurable completion recording, a redesigned Play menu, and the **rik.routelab** mod ID.
 
-**[Download `gdsolver.solver.geode`](https://github.com/gdsolver/gdsolver/releases/latest)**
-from the latest release, drop it into Geometry Dash's `geode/mods/` folder and
-start the game. [Geode](https://geode-sdk.org) 6.0.0 or newer has to be installed first (this
-mod does not load on Geode 5); see [Installing](#installing). The same file holds an experimental Android build
-(android64, GD 2.2091, Geode 6; [docs/ANDROID.md](docs/ANDROID.md)). The results and solutions published here were measured on Windows (GD 2.2091, Geode 6.0.0) in a 1706x960 (16:9) window. At another resolution or texture quality, or on another platform (Android included), the same level can be solved differently and take a different time.
+Build the project below to produce `rik.routelab.geode` for Geometry Dash 2.2091 with Geode 6.0.0. The Android ARM64 build is experimental. The results and solutions published here were measured on Windows (GD 2.2091, Geode 6.0.0) in a 1706x960 (16:9) window. At another resolution or texture quality, or on another platform (Android included), the same level can be solved differently and take a different time.
 
 <p align="center">
   <img src="docs/media/solve-to-replay.webp" width="720"
@@ -58,9 +53,8 @@ the level. The videos were recorded on the builds that were current at the time
 (v0.5.0 to v0.8.0). The v0.7.0 build cleared the first six; the v0.8.0 release
 candidate cleared all nine.
 
-These are other people's levels, solved by a bot. A solution is a TAS, not a
-completion: while the mod drives nothing is recorded, and its replays are marked as
-bot input (see [Safety](#safety--community-notes)). They are also custom levels,
+These are other people's levels, solved by a bot. Replays are marked as bot
+input (see [Safety](#safety--community-notes)). They are also custom levels,
 and unlike the official levels they are not guaranteed to solve: on v0.5.0, of
 100 rated levels drawn at random, 93 cleared within 20 minutes each, and of the 29
 of those saved in 2.2, 26. Of 126 levels the game itself features (Daily, Weekly
@@ -90,9 +84,8 @@ the end of the level *and* every coin in it. The 22 official levels and the six
 spin-off levels that have coins (Meltdown's three and SubZero's three) are solved
 that way as well, cold, and each of those solutions replays to a clear with every
 coin counted by the game itself; the 22 are tracked beside the others as
-`solution_lv<N>_coins.txt`. Coins picked up while the mod drives are never
-awarded (see [Safety](#safety--community-notes)) — a coin route is a TAS result,
-not progress on a save file.
+`solution_lv<N>_coins.txt`. Geometry Dash handles rewards for a finished replay
+through its completion handler (see [Safety](#safety--community-notes)).
 
 Those levels are also the supported set — see [What's next](#whats-next) for
 where custom levels and platformer mode stand.
@@ -257,14 +250,12 @@ tick stops being one bit. No measurement closes that — it is a different searc
 problem, and the section solver, which also chooses one bit per tick, cannot
 search it either. So the mod refuses one instead of trying: it reads both the
 layer's flag and the level's own, and takes the refusal if the two ever disagree.
-Safety is unaffected either way — the record gate asks whether an automated session is open, never which
-mode is running.
 
 ## Installing
 
-Grab **[`gdsolver.solver.geode` from the latest release](https://github.com/gdsolver/gdsolver/releases/latest)**
-and drop it into Geometry Dash's `geode/mods/` folder, then start the game — the
-usual place is
+Copy your built **`rik.routelab.geode`** into Geometry Dash's `geode/mods/` folder and
+start the game through Geode. Disable GD Solver before enabling Route Lab so the two
+mods do not hook the same gameplay code. On Windows, the usual mods folder is
 
 ```
 C:\Program Files (x86)\Steam\steamapps\common\Geometry Dash\geode\mods\
@@ -280,23 +271,13 @@ GeometryDash.exe, libcocos2d.dll and libExtensions.dll) before it hooks anything
 built for it stays off, writes one line to the log and shows one line on screen, and the game plays as if
 it were not installed. Nothing else is needed — no Python, no external process, no second copy of the game.
 
-**Android** (android64, GD 2.2091 on Geode 6.0.0): the same gdsolver.solver.geode holds an Android build (since v0.8.1), which goes into the
-Geode launcher's geode/mods/ folder the same way. It is experimental: The results and solutions published here were measured on Windows (GD 2.2091, Geode 6.0.0) in a 1706x960 (16:9) window. At another resolution or texture quality, or on another platform (Android included), the same level can be solved differently and take a different time.
+**Android** (android64, GD 2.2091 on Geode 6.0.0): the Android package goes into the
+Geode launcher's `geode/mods/` folder. It is experimental: The results and solutions published here were measured on Windows (GD 2.2091, Geode 6.0.0) in a 1706x960 (16:9) window. At another resolution or texture quality, or on another platform (Android included), the same level can be solved differently and take a different time.
 On Android the mod does not check the game's build as it does on Windows.
 [docs/ANDROID.md](docs/ANDROID.md) says how the port differs.
 
-The mod announces itself in the log the moment it loads, and says what it
-suppresses:
-
-```
-gdsolver: loaded. While the bot drives -- solving or replaying -- achievements,
-statistics, coins and the level's own record are all blocked. Your own attempts,
-with the bot idle, record as usual.
-```
-
-Installing it does **not** cost you your progress: the block is tied to an
-automated session being open, not to the mod being present. See
-[Safety](#safety--community-notes).
+Route Lab has its own settings and saved route directory. Geometry Dash's own progress
+stays with the game.
 
 ## Building
 
@@ -314,7 +295,7 @@ cmake --build build-dp --config Release        # -> build-dp/dp/Release/leveldp.
 # With MSVC 19.44 the SDK's loader/include/Geode/utils/file.hpp needs tools/geode6_sdk_file_hpp.patch
 # (`git -C $env:GEODE_SDK apply <repo>/tools/geode6_sdk_file_hpp.patch`); CI builds with clang and does not.
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DGEODE_DONT_INSTALL_MODS=ON -DGEODE_CLI=<geode.exe 4.x>
-cmake --build build --config RelWithDebInfo     # -> build/gdsolver.solver.geode
+cmake --build build --config RelWithDebInfo     # -> build/rik.routelab.geode
 ```
 
 ## Watching a run
@@ -341,9 +322,11 @@ bar; [docs/ITERMAP.md](docs/ITERMAP.md) has what the map's marks mean.
 
 ## Safety / community notes
 
-This is a TAS and research tool, not a way to fake records.
-
-* **While the mod is driving — solving or replaying — nothing is recorded**:
+* **Record solution completion** is on by default. When a solution replay started
+  from the Play menu finishes, Geometry Dash can save it, award its usual
+  completion rewards and achievements, and send its usual leaderboard reports.
+  Turn this setting off to suppress recording and reporting for solution replays.
+* During solver trials and automated regression runs, recording is blocked:
   achievements, statistics and coins are blocked, and so is the level's own
   record (completion percentage, normal/practice best, attempts, jumps, orbs,
   diamonds, the secret key, coin achievements). GD's own "do not record" path
@@ -354,11 +337,12 @@ This is a TAS and research tool, not a way to fake records.
   automated session being open, not to the mod being installed, so with the mod
   loaded but idle your own attempts, progress and achievements count as usual.
 * On GD 2.209 the same goes for what 2.209 added: the upload of where you die
-  (the death tracker), the play time and the death sessions are blocked while the
-  mod drives, and nothing it sends leaves the game then.
+  (the death tracker), the play time and the death sessions are blocked during
+  solver trials.
 * Every session ends with the evidence in its log: how many recordings were
   blocked, and a `level record changed:` line that names any field that moved.
-  It should read `none`.
+  Trial runs should report `none`. Accepted replays also log
+  `solution completion recorded:` with the change to the level's record.
 * Replays driven by the mod are marked as bot input.
 * The level-data dumps of the official levels that the development workflow
   uses are not part of this repository; the mod regenerates them from your own

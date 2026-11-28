@@ -134,6 +134,7 @@ struct Config {
     // "level record changed:" line names the fields GD wrote. Achievements, statistics and
     // coins have no such switch and are blocked unconditionally.
     bool progressBlock = true;
+    bool recordSolutionCompletion = false; // Set from the mod setting for play-menu sessions.
     // cfg `netblock` / `saveblock` / `memaudit`: the three layers under the function-level gate
     // (see record_gate.hpp). All ON by default and meant to stay on; each is a switch only so a
     // test can show the layer is not vacuous (a request let through, a save let through, an
@@ -1511,7 +1512,10 @@ inline bool recordsHeld() { return g_started || g_botAttempt; }
 // reads, because both the hooks and the guard around GD's originals must ask the SAME question:
 // the first version of this had the guard testing only the cfg switch, and a human's clear was
 // still not recorded even though every hook correctly passed it through.
-inline bool progressBlockActive() { return recordsHeld() && g_cfg.progressBlock; }
+// Open only while the accepted replay runs the game's native completion callback.
+inline thread_local bool g_recordingSolutionCompletion = false;
+inline bool recordsBlocked() { return recordsHeld() && !g_recordingSolutionCompletion; }
+inline bool progressBlockActive() { return recordsBlocked() && g_cfg.progressBlock; }
 
 // Whether this build carries the test instruments below (CMake GDSOLVER_TEST_INSTRUMENTS, OFF unless a measurement asks): in any other build their
 // cfg keys are read and ignored, with a line in the log (testInstrument in session.hpp), so a release cannot be told to drop a player's requests.
@@ -1545,7 +1549,7 @@ inline bool g_phaseFileTestOnly = false;
 // the process and what reaches the disk. Not the same question as progressBlockActive: that one
 // asks whether the level's record is held back, these ask whether GD may talk to a server or
 // write a save file at all while the mod drives.
-inline bool netBlockActive() { return g_netCatchTestOnly == 1 || (recordsHeld() && g_cfg.netBlock); }
+inline bool netBlockActive() { return g_netCatchTestOnly == 1 || (recordsBlocked() && g_cfg.netBlock); }
 // True while a driven session's level is being left (PlayLayer::onQuit). The session has already
 // been torn down by then -- g_started is false and g_cfg is back to its defaults -- but GD's own
 // leave-the-level code still runs, and it is the one that writes the platformer save.

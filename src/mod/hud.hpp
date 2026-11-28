@@ -207,8 +207,8 @@ inline void fillBotBadge(geode::Label* lbl) {
     const int mode = showingSolve() ? 1 : takeover::personDriving() ? 2 : 0;
     if (!*lbl->getString() || mode != s_wasMode) {
         s_wasMode = mode;
-        const std::string text = "GDSOLVER BOT " + s_version
-                               + (mode == 1 ? " - SOLVING" : mode == 2 ? " - HUMAN INPUT" : " - REPLAY");
+        const std::string text = "ROUTE LAB " + s_version
+                               + (mode == 1 ? " - SEARCHING" : mode == 2 ? " - HUMAN INPUT" : " - BOT REPLAY");
         lbl->setString(text.c_str());
     }
 }

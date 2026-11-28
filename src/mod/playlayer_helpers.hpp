@@ -127,6 +127,19 @@ struct NoRecordGuard {
     NoRecordGuard& operator=(const NoRecordGuard&) = delete;
 };
 
+struct SolutionCompletionScope {
+    explicit SolutionCompletionScope(bool record) : previous(g_recordingSolutionCompletion) {
+        g_recordingSolutionCompletion = record;
+    }
+    ~SolutionCompletionScope() { g_recordingSolutionCompletion = previous; }
+
+    SolutionCompletionScope(const SolutionCompletionScope&) = delete;
+    SolutionCompletionScope& operator=(const SolutionCompletionScope&) = delete;
+
+private:
+    bool previous;
+};
+
 // ---- Attempt boundaries / end conditions ----
 // Common output for observing automatic checkpoint placement (cfg `ckpttrace=1`). Always prints
 // the tick together with the clock candidates (decides by the numbers whether placement is a

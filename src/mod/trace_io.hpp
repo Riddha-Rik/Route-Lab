@@ -112,14 +112,14 @@ inline int curStep() {
     return (int)g_tick;
 }
 
-// Show the current role in the title. E.g. "GDSOLVER worker-90 | lv19 SOLVING" /
-// "GDSOLVER local | idle". The wording is the badge's, deliberately: the title used to say
+// Show the current role in the title. E.g. "Route Lab worker-90 | lv19 SOLVING" /
+// "Route Lab local | idle". The wording is the badge's, deliberately: the title used to say
 // REPLAY for every session, so a solve worker and a replay worker were indistinguishable in
 // the task bar while the badge on screen told them apart
 inline void updateWindowTitle() {
 #ifdef GEODE_IS_WINDOWS
     static std::string s_last;
-    std::string t = "GDSOLVER " + workerTag() + " | ";
+    std::string t = "Route Lab " + workerTag() + " | ";
     if (g_started && !g_sessionOver)
         t += "lv" + std::to_string(g_cfg.levelId) + (solvingNow() ? " SOLVING" : " REPLAY");
     else

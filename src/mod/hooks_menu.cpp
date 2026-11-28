@@ -10,18 +10,13 @@ class $modify(P1MenuLayer, MenuLayer) {
     GDSOLVER_HOOK_GUARD()
     bool init() {
         if (!MenuLayer::init()) return false;
-        // Announce once that the mod is here and what it suppresses. This is the minimal
-        // implementation of "the mod's enabled state must be detectable from outside".
-        // Say what the gate actually does: it is botDriving(), an automated session being
-        // open -- NOT the mod being installed. The line used to claim the block was on
-        // whenever the mod was loaded and told the reader to disable it to record progress,
-        // which is not true and is the opposite of the promise the safety gate makes.
+        // Announce the recording mode when the mod first loads.
         static bool s_notified = false;
         if (!s_notified) {
             s_notified = true;
-            log::info("gdsolver: loaded. While the bot drives -- solving or replaying -- "
-                      "achievements, statistics, coins and the level's own record are all "
-                      "blocked. Your own attempts, with the bot idle, record as usual.");
+            const bool record = Mod::get()->getSettingValue<bool>("record-solution-completion");
+            log::info("Route Lab loaded. Search attempts leave game progress unchanged. "
+                      "Finished replay recording is {}.", record ? "on" : "off");
         }
         // The resident ticker that carries a `levels=` suite from one level to the next. It is on
         // the director's scheduler because between two levels of a suite there is no game layer
@@ -123,7 +118,7 @@ class $modify(P1MenuLayer, MenuLayer) {
     }
 
     void onRemovedCfg() {
-        notify::show("gdsolver: autorun.cfg names a removed key - no session was started ("
+        notify::show("Route Lab: autorun.cfg names a removed key - no session was started ("
                          + g_cfgRemoved.front() + ")",
                      NotificationIcon::Error, 8.f);
     }

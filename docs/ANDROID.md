@@ -3,7 +3,7 @@
 Experimental. The results and solutions published here were measured on Windows (GD 2.2091, Geode 6.0.0) in a 1706x960 (16:9) window. At another resolution or texture quality, or on another platform (Android included), the same level can be solved differently and take a different time.
 The model's physics is Windows GD's, and Android GD has not been measured against it.
 
-## What v0.8.1 for Android is
+## Android support inherited from GD Solver v0.8.1
 
 The same source tree as the Windows release, built for **Geometry Dash 2.2091 on Geode 6.0.0, arm64-v8a**
 (the Android build whose store version code is 43; `mod.json` names it as `gd.android`). Since v0.8.1 the
@@ -72,9 +72,9 @@ The `android` job of `.github/workflows/build.yml` builds it with the SDK of the
 ```
 cmake -S . -B build-android -G Ninja -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake \
       -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-23 -DGEODE_TARGET_PLATFORM=Android64 \
-      -DCMAKE_BUILD_TYPE=Release -DGDSOLVER_BUILD_DP=OFF
+      -DCMAKE_BUILD_TYPE=Release -DGDSOLVER_BUILD_DP=OFF -DGEODE_DONT_INSTALL_MODS=ON
 cmake --build build-android
 ```
 
 with `GEODE_SDK` pointing at a Geode 6.0.0 checkout (its `bin/6.0.0/Geode.android64.so` in place). The result is
-`gdsolver.solver.geode`, holding `gdsolver.solver.android64.so`.
+`rik.routelab.geode`, holding `rik.routelab.android64.so`.
