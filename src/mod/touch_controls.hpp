@@ -28,19 +28,20 @@ struct ButtonSpec {
 // In reading order. Pairs sit side by side: the pair is the same kind of thing (the layout fills whole pairs, an even number of buttons to a row).
 inline constexpr ButtonSpec kButtons[] = {
     {-1, "MENU", nullptr, false},   // the fold handle: a chevron and the word (makeHandle)
-    {(int)Key::Overlay, "TEXT", "GJ_infoIcon_001.png", false},
+    {(int)Key::Overlay, "HUD", "GJ_infoIcon_001.png", false},
     {(int)Key::Pause, "PAUSE", "GJ_pauseEditorBtn_001.png", false},
-    {(int)Key::Quit, "QUIT", "GJ_closeBtn_001.png", false},
+    {(int)Key::Quit, "EXIT", "GJ_closeBtn_001.png", false},
     {(int)Key::Step1, "+1", nullptr, false},
     {(int)Key::Step10, "+10", nullptr, false},
     {(int)Key::SeekBack, "<", "edit_leftBtn_001.png", false},
     {(int)Key::SeekForward, ">", "edit_rightBtn_001.png", false},
     {(int)Key::Slower, "<<", nullptr, false},
     {(int)Key::Faster, ">>", nullptr, false},
-    {(int)Key::Replay, "REPLAY", "GJ_replayBtn_001.png", false},
+    {(int)Key::Replay, "RESTART", "GJ_replayBtn_001.png", false},
     {(int)Key::Itermap, "MAP", nullptr, false},
     {(int)Key::Render, "SCREEN", nullptr, false},
     {(int)Key::Hitboxes, "HITBOX", nullptr, false},
+    {(int)Key::ReplayPanel, "PREVIEW", nullptr, false},
 };
 constexpr int kCount = (int)(sizeof(kButtons) / sizeof(kButtons[0]));
 constexpr float kW = 46.f, kH = 24.f, kGap = 4.f;
@@ -52,7 +53,7 @@ constexpr float kBottomFrac = 0.04f;    // of the window's height
 constexpr float kReachFrac = 0.5f;      // of the window's width, the block's right limit
 
 // Buttons to a row for a window this wide: as many whole pairs as fit under the reach, at least one pair, never more than there are buttons; the rows then split the
-// buttons evenly (14 buttons: 6 + 6 + 2 on a wide screen, 4 + 4 + 4 + 2 on a narrow one).
+// buttons by row, keeping paired controls together.
 inline int columnsFor(float winWidth) {
     const float room = winWidth * kReachFrac - kLeftEdge;
     int cols = (int)((room + kGap) / (kW + kGap));
@@ -67,7 +68,8 @@ inline bool keyLive(Key k) {
         case Key::Overlay: return !solvingNow();
         // The screen switch belongs to the solve. Once the solution is being shown it is a
         // replay, and a replay that cannot be seen is not a replay.
-        case Key::Render: return showingSolve();
+        case Key::Render:
+        case Key::ReplayPanel: return showingSolve();
         case Key::SeekBack:
         case Key::SeekForward: return !showingSolve();
         // A step advances a stopped game; while time runs there is nothing for it to do.
@@ -201,8 +203,8 @@ public:
             bg->setOpacity(held ? 220 : 140);
             // A switch shows which way it is set: the map drawn, the text hidden, the screen off.
             bg->setColor(k < 0 ? kHandleColor
-                         : switchedOn((Key)k) ? cocos2d::ccColor3B{40, 90, 170}
-                                              : cocos2d::ccColor3B{0, 0, 0});
+                         : switchedOn((Key)k) ? cocos2d::ccColor3B{30, 107, 105}
+                                              : cocos2d::ccColor3B{13, 28, 42});
             if (m_sprite[i]) m_sprite[i]->setOpacity(live ? 255 : 70);
             if (m_label[i]) m_label[i]->setOpacity(live ? 255 : 70);
         }
@@ -242,7 +244,7 @@ private:
     const char* m_pauseFrame = "GJ_pauseEditorBtn_001.png";
     cocos2d::CCSprite* m_chevron = nullptr;
     const char* m_chevronFrame = "edit_leftBtn_001.png";
-    static constexpr cocos2d::ccColor3B kHandleColor{70, 70, 90};
+    static constexpr cocos2d::ccColor3B kHandleColor{42, 82, 97};
 
     // The fold handle reads as one: a chevron on the left and the word beside it, on a background
     // of its own colour. Only the word if the chevron's frame is not loaded.

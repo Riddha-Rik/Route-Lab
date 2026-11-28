@@ -842,6 +842,7 @@ inline cocos2d::CCLabelBMFont* label(cocos2d::CCNode* parent) {
         lbl->setID("replay-panel-label"_spr);
         lbl->setAnchorPoint({0.f, 1.f});
         lbl->setScale(0.34f);
+        lbl->setColor({174, 229, 218});
         lbl->setZOrder((1 << 20) + 3);
         parent->addChild(lbl);
     }
@@ -961,9 +962,9 @@ inline void update(cocos2d::CCNode* parent, bool show, std::initializer_list<int
     const pg::Track* tr = g_s.track.get();
     if (!tr || tr->last < 0 || !levelCurrent()) {
         S.reset(pg::Box{0.f, 0.f, box.size.width, box.size.height});
-        S.rect(0.f, 0.f, box.size.width, box.size.height, pg::Color{0.f, 0.f, 0.f, 0.72f});
-        text = !levelCurrent() ? "replay panel: reading the level..."
-                               : "replay panel: waiting for a verified path";
+        S.rect(0.f, 0.f, box.size.width, box.size.height, pg::Color{0.05f, 0.11f, 0.16f, 0.88f});
+        text = !levelCurrent() ? "Route preview   |   Reading level..."
+                               : "Route preview   |   Waiting for a verified route";
     } else {
         advanceClock(*tr);
         tr = g_s.track.get();                    // (a newer plan may have replaced the path when the clock started over)

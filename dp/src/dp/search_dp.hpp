@@ -3651,16 +3651,16 @@ inline int searchLayers(E& e, const Rules& rules, SearchResult& out) {
                        ^ ((uint64_t)(((s.taps >> 7) & 1u) | (((s.tapsX[0] >> 7) & 1u) << 1) | (((s.tapsX[1] >> 7) & 1u) << 2) | (((s.tapsX[2] >> 7) & 1u) << 3))
                           * 0xC2B2AE3D27D4EB4Full);
             };
-            std::vector<uint64_t> cls;
+            std::unordered_map<uint64_t, size_t> classIndices;
             std::vector<std::vector<uint32_t>> byCls;
             const size_t popN = cellCap ? cellPool.size() : nxt.size();
             for (size_t p = 0; p < popN; ++p) {
                 const uint32_t i = cellCap ? cellPool[p] : (uint32_t)p;
                 const uint64_t k = classOf(nxt[i]);
-                size_t j = 0;
-                for (; j < cls.size(); ++j) if (cls[j] == k) break;
-                if (j == cls.size()) { cls.push_back(k); byCls.push_back({}); }
-                byCls[j].push_back(i);
+                // Keep insertion order for water-fill ties without scanning the classes.
+                auto [entry, inserted] = classIndices.try_emplace(k, byCls.size());
+                if (inserted) byCls.emplace_back();
+                byCls[entry->second].push_back(i);
             }
             // water-fill: smallest class first, each takes at most an equal
             // share of what is still free
@@ -4552,17 +4552,19 @@ inline int searchBeam(E& e, const Rules& rules, SearchResult& out) {
             solved = true;
         }
         // the B best survive, ties in stepping order
+        if (cand.size() > maxAlive) maxAlive = cand.size();
         rank.resize(cand.size());
         for (size_t i = 0; i < rank.size(); ++i) rank[i] = i;
-        std::stable_sort(rank.begin(), rank.end(),
-                         [&](size_t a, size_t b) { return cand[a].score > cand[b].score; });
-        if (cand.size() > maxAlive) maxAlive = cand.size();
         if (cand.size() > B) {
             ++capHits;
             capDropped += (long long)(cand.size() - B);
+            std::nth_element(rank.begin(), rank.begin() + B, rank.end(), [&](size_t a, size_t b) {
+                if (cand[a].score != cand[b].score) return cand[a].score > cand[b].score;
+                return a < b;
+            });
             rank.resize(B);
+            std::sort(rank.begin(), rank.end());   // the frontier in stepping order
         }
-        std::sort(rank.begin(), rank.end());   // the frontier in stepping order
         for (size_t i : rank) nxt.push_back(keep(cand[i]));
         prevAlive = cur.size();
         cur.swap(nxt);
@@ -5132,9 +5134,21 @@ inline int searchMontecarlo(E& e, const Rules& rules, SearchResult& out) {
         bestFlips.clear();
         const long long until = std::min(T + (long long)g_mcWindow, tEnd);
         std::uniform_int_distribution<long long> pick(T, until - 1);
-        auto draw = [&](std::vector<long long>& out) {
+        auto draw = [&](int rollout, std::vector<long long>& out) {
+            // Try holding, flipping immediately and delaying one flip before sampling
+            // crowded schedules. Keep at least half the round for random candidates.
+            constexpr int kSimpleProbes = 6;
+            const int simpleProbes = std::min(kSimpleProbes, g_mcRollouts / 2);
+            if (g_mcToggles > 0 && rollout < simpleProbes) {
+                out.clear();
+                if (rollout > 0)
+                    out.push_back(T + (until - T - 1) * (rollout - 1) / (kSimpleProbes - 1));
+                return;
+            }
             flips.clear();
-            for (int k = 0; k < g_mcToggles; ++k) flips.push_back(pick(rng));
+            // Alternate sparse and dense schedules around the configured toggle budget.
+            const int toggles = (rollout % 3 == 0) ? g_mcToggles / 2 : g_mcToggles;
+            for (int k = 0; k < toggles; ++k) flips.push_back(pick(rng));
             std::sort(flips.begin(), flips.end());
             out.clear();   // two flips on one tick cancel: keep a tick only if odd
             for (size_t i = 0; i < flips.size();) {
@@ -5153,7 +5167,7 @@ inline int searchMontecarlo(E& e, const Rules& rules, SearchResult& out) {
             const int nl = std::min(kMcLanes, g_mcRollouts - r0);
             const std::mt19937_64 rngAt = rng;
             const auto pickAt = pick;
-            for (int l = 0; l < nl; ++l) draw(laneFlips[(size_t)l]);
+            for (int l = 0; l < nl; ++l) draw(r0 + l, laneFlips[(size_t)l]);
             runLanes(from, T, until, (size_t)nl);
             for (int l = 0; l < nl; ++l) {
                 const Lane& L = lanes[(size_t)l];
@@ -5167,7 +5181,7 @@ inline int searchMontecarlo(E& e, const Rules& rules, SearchResult& out) {
                 if (bestGoal || best - T > g_mcWindow / 2) {
                     rng = rngAt;
                     pick = pickAt;
-                    for (int k = 0; k <= l; ++k) draw(f2);
+                    for (int k = 0; k <= l; ++k) draw(r0 + k, f2);
                     roundDone = true;
                     break;
                 }

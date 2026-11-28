@@ -1,4 +1,10 @@
-# Route Lab v0.1.0
+# Route Lab v0.2.0
+
+* Reorganized the Play menu, search progress, replay status, and touch controls. Android can open the route preview from the controls.
+* Layer DP groups capped states by key. Beam selects its highest-ranked states without ranking the full frontier. Monte Carlo tries simple timings and mixes sparse and dense random sequences.
+* Geode lists NotYourKrixy as the developer. The About page credits upstream GD Solver.
+
+## Route Lab v0.1.0
 
 * Added Route Lab branding, a new Play menu and replay badge, and the `rik.routelab` mod ID.
 * Added **Record solution completion** for finished replays. Search attempts leave game progress unchanged.

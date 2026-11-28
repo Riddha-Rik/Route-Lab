@@ -6,7 +6,7 @@
 	},
 	"id": "rik.routelab",
 	"name": "Route Lab",
-	"version": "v0.1.0",
+	"version": "v0.2.0",
 	"developers": ["NotYourKrixy"],
 	"description": "Find, watch, and replay verified Geometry Dash routes. Choose whether finished replays count toward your progress.",
 	"tags": ["gameplay", "utility", "cheat"],

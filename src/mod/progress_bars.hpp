@@ -1,5 +1,5 @@
 #pragma once
-// The solve session's two progress bars, drawn as GD's own level bar (every platform).
+// Verified route and current-operation tracks for the solve dashboard.
 //
 // Split out of touch_controls.hpp, where the Android port first drew them: the bars replace the
 // text bars of the session HUD on every platform, while the on-screen buttons stay Android's.
@@ -17,15 +17,10 @@ constexpr int BAR_TAG = 0x51D71;
 // The level bar has a second fill behind the first, in the model's colour: how far the model's deepest plan gets, which shows past the
 // verified point as the part that is not confirmed yet (replaypanel::unconfirmedX).
 //
-// They are GD's own level bar, twice: the groove "slidergroove2.png" with "sliderBar2.png" inside
-// it, the fill's texture repeating and its rect cut to the fraction -- which is how
-// PlayLayer::setupHasCompleted builds the one at the top of the screen. Plain rectangles stand in
-// if the images are missing.
-//
 // They are a row of the overlay column (hud.hpp), placed by its cursor under the session text, so
 // no line of that text can run into them. Both rows keep their place while the search row is
 // hidden, or the column would jump every time a search started.
-constexpr float kBarW = 200.f, kBarH = 7.f, kRowGap = 20.f;
+constexpr float kBarW = 180.f, kBarH = 4.f, kRowGap = 19.f;
 constexpr float kBarsH = kRowGap + kBarH + 12.f;   // two rows, the upper one's caption included
 
 class Bars : public cocos2d::CCNode {
@@ -46,8 +41,8 @@ public:
         this->setTag(BAR_TAG);
         this->setID("progress-bars"_spr);
         this->setZOrder(1 << 20);
-        makeRow(0, 0.f, kRowGap, {80, 220, 100}, "level");
-        makeRow(1, 0.f, 0.f, {90, 170, 255}, "search");
+        makeRow(0, 0.f, kRowGap, {123, 239, 217}, "level");
+        makeRow(1, 0.f, 0.f, {249, 199, 122}, "search");
         return true;
     }
 
@@ -60,71 +55,28 @@ public:
         setRow(1, searching, searchFrac, searchText);
         if (searching && textOnly) {
             m_track[1]->setVisible(false);
-            if (m_fillRect[1]) m_fillRect[1]->setVisible(false);
-            if (m_fillSprite[1]) m_fillSprite[1]->setTextureRect({0.f, 0.f, 0.f, m_fillH[1]});
+            m_fillRect[1]->setVisible(false);
         }
     }
 
 private:
-    cocos2d::CCNode* m_track[2] = {};          // the groove sprite, or the plain track
-    cocos2d::CCSprite* m_fillSprite[2] = {};   // GD's fill, cut by texture rect...
-    cocos2d::CCLayerColor* m_fillRect[2] = {}; // ...or the plain fill
-    float m_fillW[2] = {}, m_fillH[2] = {};    // the fill at 100%, in the groove's own units
+    cocos2d::CCLayerColor* m_track[2] = {};
+    cocos2d::CCLayerColor* m_fillRect[2] = {};
     cocos2d::CCLabelBMFont* m_text[2] = {};
-    cocos2d::CCSprite* m_planSprite = nullptr;       // the level row's second fill (the model's plan), behind the first
     cocos2d::CCLayerColor* m_planRect = nullptr;
 
     void makeRow(int r, float x, float y, cocos2d::ccColor3B color, const char* name) {
         using namespace cocos2d;
-        auto* groove = CCSprite::create("slidergroove2.png");
-        auto* fill = groove ? CCSprite::create("sliderBar2.png") : nullptr;
-        if (groove && fill) {
-            const auto gs = groove->getTextureRect().size;
-            groove->setScale(kBarW / std::max(gs.width, 1.f));
-            groove->setAnchorPoint({0.f, 0.5f});
-            groove->setPosition({x, y + kBarH / 2.f});
-            groove->setID(fmt::format("{}-groove", name));
-            ccTexParams params{GL_LINEAR, GL_LINEAR, GL_REPEAT, GL_REPEAT};
-            fill->getTexture()->setTexParameters(&params);
-            fill->setColor(color);
-            fill->setAnchorPoint({0.f, 0.f});
-            m_fillW[r] = gs.width - 4.f;
-            m_fillH[r] = 8.f;
-            fill->setPosition({2.f, (gs.height - m_fillH[r]) / 2.f});
-            fill->setTextureRect({0.f, 0.f, 0.f, m_fillH[r]});
-            groove->addChild(fill, -1);
-            if (r == 0) {                                // the plan's fill: the same texture, the model's colour, one layer down
-                if (auto* pf = CCSprite::create("sliderBar2.png")) {
-                    pf->setColor({90, 180, 255});
-                    pf->setAnchorPoint({0.f, 0.f});
-                    pf->setPosition({2.f, (gs.height - m_fillH[r]) / 2.f});
-                    pf->setTextureRect({0.f, 0.f, 0.f, m_fillH[r]});
-                    groove->addChild(pf, -2);
-                    m_planSprite = pf;
-                }
-            }
-            this->addChild(groove);
-            m_track[r] = groove;
-            m_fillSprite[r] = fill;
-        } else {
-            auto* track = CCLayerColor::create({0, 0, 0, 150}, kBarW, kBarH);
-            track->setPosition({x, y});
-            track->setID(fmt::format("{}-track", name));
-            auto* rect = CCLayerColor::create({color.r, color.g, color.b, 255}, 0.f, kBarH);
+        auto addTrack = [&](ccColor4B shade, float width, const char* suffix) {
+            auto* rect = CCLayerColor::create(shade, width, kBarH);
             rect->setPosition({x, y});
-            rect->setID(fmt::format("{}-fill", name));
-            this->addChild(track);
-            if (r == 0) {
-                auto* prect = CCLayerColor::create({90, 180, 255, 255}, 0.f, kBarH);
-                prect->setPosition({x, y});
-                prect->setID(fmt::format("{}-plan-fill", name));
-                this->addChild(prect);
-                m_planRect = prect;
-            }
+            rect->setID(fmt::format("{}-{}", name, suffix));
             this->addChild(rect);
-            m_track[r] = track;
-            m_fillRect[r] = rect;
-        }
+            return rect;
+        };
+        m_track[r] = addTrack({50, 73, 90, 255}, kBarW, "track");
+        if (r == 0) m_planRect = addTrack({75, 139, 193, 255}, 0.f, "plan-fill");
+        m_fillRect[r] = addTrack({color.r, color.g, color.b, 255}, 0.f, "fill");
         m_text[r] = CCLabelBMFont::create("", "chatFont.fnt");
         m_text[r]->setScale(0.45f);
         m_text[r]->setAnchorPoint({0.f, 0.f});
@@ -135,24 +87,17 @@ private:
 
     void setRow(int r, bool on, double frac, const char* text, double planFrac = -1.0) {
         m_track[r]->setVisible(on);
-        if (m_fillRect[r]) m_fillRect[r]->setVisible(on);
+        m_fillRect[r]->setVisible(on);
         m_text[r]->setVisible(on);
-        if (r == 0) {
-            if (m_planRect) m_planRect->setVisible(on);
-            if (m_planSprite) m_planSprite->setVisible(on);
-        }
+        if (r == 0) m_planRect->setVisible(on);
         if (!on) return;
-        const double f = frac < 0.0 ? 0.0 : (frac > 1.0 ? 1.0 : frac);
-        if (m_fillSprite[r])
-            m_fillSprite[r]->setTextureRect({0.f, 0.f, (float)(f * m_fillW[r]), m_fillH[r]});
-        if (m_fillRect[r]) m_fillRect[r]->setContentSize({(float)(f * kBarW), kBarH});
-        if (r == 0) {                                    // the plan's fill, from the left too: the verified one covers its first part
-            const double pf = planFrac < 0.0 ? 0.0 : (planFrac > 1.0 ? 1.0 : planFrac);
-            const double pw = pf > f ? pf : 0.0;
-            if (m_planSprite) m_planSprite->setTextureRect({0.f, 0.f, (float)(pw * m_fillW[r]), m_fillH[r]});
-            if (m_planRect) m_planRect->setContentSize({(float)(pw * kBarW), kBarH});
+        const double f = std::clamp(frac, 0.0, 1.0);
+        m_fillRect[r]->setContentSize({(float)(f * kBarW), kBarH});
+        if (r == 0) {
+            const double plan = std::clamp(planFrac, 0.0, 1.0);
+            m_planRect->setContentSize({plan > f ? (float)(plan * kBarW) : 0.f, kBarH});
         }
-        m_text[r]->setString(text);
+        if (std::string_view(m_text[r]->getString()) != text) m_text[r]->setString(text);
     }
 };
 
@@ -189,9 +134,9 @@ inline void updateBars(cocos2d::CCNode* parent, bool show, float& y) {
     const double pfrac = (lvl > 0.0 && ux > (double)g_hudVerifiedX) ? ux / lvl : -1.0;
     char lt[128];
     if (pfrac >= 0.0)
-        snprintf(lt, sizeof(lt), "level %.1f%%  (plan %.1f%%)   iter %d", lf * 100.0, pfrac * 100.0, g_hudIter);
+        snprintf(lt, sizeof(lt), "Verified %.1f%%   Predicted %.1f%%", lf * 100.0, pfrac * 100.0);
     else
-        snprintf(lt, sizeof(lt), "level %.1f%%   iter %d", lf * 100.0, g_hudIter);
+        snprintf(lt, sizeof(lt), "Verified %.1f%%", lf * 100.0);
     // The second row is whatever the solve is doing now that has a measurable end: the dp
     // search (its ticks), else a recording pass of the moving geometry (x over the level), else
     // a section search in the game (its layers, 1 .. g_horizon: the loop in
@@ -204,7 +149,7 @@ inline void updateBars(cocos2d::CCNode* parent, bool show, float& y) {
     bool second = false, textOnly = false;
     if (pr.running && pr.horizon > pr.from) {
         sf = (double)(pr.tick - pr.from) / (double)(pr.horizon - pr.from);
-        snprintf(st, sizeof(st), "search %.1f%%", sf * 100.0);
+        snprintf(st, sizeof(st), "Current search %.1f%%", sf * 100.0);
         second = true;
     } else if (dpsolve::g_recordAttempt && len > 1.f) {
         // A recording pass (repair.hpp RecordKind): the moving geometry recorded by a run with no
@@ -237,8 +182,7 @@ inline void updateBars(cocos2d::CCNode* parent, bool show, float& y) {
         float px = 0.f;
         if (auto* pl = PlayLayer::get()) if (pl->m_player1) px = pl->m_player1->getPositionX();
         sf = (double)px / (double)len;
-        snprintf(st, sizeof(st), "flying the plan %.1f%%   x %.0f / %.0f", sf * 100.0,
-                 (double)px, (double)len);
+        snprintf(st, sizeof(st), "Testing route %.1f%%", sf * 100.0);
         second = true;
     }
     bars->refresh(true, lf, lt, second, sf, st, textOnly, pfrac);

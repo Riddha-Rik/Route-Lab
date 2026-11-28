@@ -1020,7 +1020,7 @@ struct Camera {
 inline std::string buildFrame(Scene& S, const FrameIn& in, Camera& cam) {
     const float W = in.W, H = in.H;
     S.reset(Box{0.f, 0.f, W, H});
-    S.rect(0.f, 0.f, W, H, Color{0.f, 0.f, 0.f, 0.72f});
+    S.rect(0.f, 0.f, W, H, Color{0.05f, 0.11f, 0.16f, 0.88f});
     {
         const Color fr{1.f, 1.f, 1.f, 0.25f};
         S.seg(0.f, 0.3f, W, 0.3f, 0.3f, fr); S.seg(0.f, H - 0.3f, W, H - 0.3f, 0.3f, fr);

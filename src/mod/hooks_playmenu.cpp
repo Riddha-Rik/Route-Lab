@@ -217,12 +217,12 @@ inline const cocos2d::ccColor3B kRouteAccent{123, 239, 217};
 inline const char* describeSearch(int s) {
     switch (s) {
         case UI_SEARCH_BEAM:
-            return "Experimental: keeps the best states each tick. More likely not to be solved. Follows coin routes.";
+            return "Experimental. Keeps a limited set of the strongest states each tick. Supports coin routes.";
         case UI_SEARCH_MONTECARLO:
-            return "Experimental: random playouts. More likely not to be solved. With Coins, or on a level with rotation, "
-                   "control windows or item gates, it cannot follow the call and the DP answers it (the log says so).";
+            return "Experimental. Tries simple button timings, then varied random sequences. Layer DP handles "
+                   "coin routes, rotation, control windows and item gates.";
         default:
-            return "The reachability DP, which the solver is built around.";
+            return "Layer DP compares reachable states at each tick. This is the recommended search.";
     }
 }
 
@@ -489,7 +489,7 @@ protected:
         this->setID("play-menu-options"_spr);
         m_replayStep = replayStep;
         m_onReplay = std::move(onChange);
-        this->setTitle("Options");
+        this->setTitle("Replay controls");
         m_stepToggle = addToggleRow("replay-step", "Fixed replay step", -50.f, m_replayStep, menu_selector(Options::onReplayStep), 4);
         m_menuToggle = addToggleRow("menu", "Hold Play to open this menu", -86.f, !Mod::get()->getSettingValue<bool>("play-menu"),
                                     menu_selector(Options::onMenuSetting), 3);
@@ -520,11 +520,11 @@ protected:
         m_search = std::clamp(search, 0, UI_SEARCH_COUNT - 1);
         m_secSolve = secSolve;
         m_onChange = std::move(onChange);
-        this->setTitle("Options");
+        this->setTitle("Search setup");
 
         m_secToggle = addToggleRow("section-search", "Section search", -50.f, m_secSolve, menu_selector(Options::onSecSolve), 0);
         choiceRow("Avoid glitches", "glitch", -86.f, menu_selector(Options::onGlitch), m_glitchValue, 1);
-        choiceRow("Search", "search", -146.f, menu_selector(Options::onSearch), m_searchValue, 2);
+        choiceRow("Search method", "search", -146.f, menu_selector(Options::onSearch), m_searchValue, 2);
         // The setting is stored as "play-menu" (on: a click on Play opens the menu); this row is its inverse, "hold Play to open the
         // menu", checked when the setting is off.
         m_menuToggle = addToggleRow("menu", "Hold Play to open this menu", -204.f, !Mod::get()->getSettingValue<bool>("play-menu"),
@@ -561,7 +561,7 @@ protected:
         m_glitchValue->setString(uiGlitchName(m_glitch));
         ui::limitNodeWidth(m_glitchValue, 150.f, .6f, .3f);
         m_glitchValue->setColor(m_glitch == UI_GLITCH_OFF ? kWhite : kWarnYellow);
-        m_searchValue->setString(m_search == UI_SEARCH_DP ? "DP (default)" : uiSearchName(m_search));
+        m_searchValue->setString(m_search == UI_SEARCH_DP ? "Layer DP" : uiSearchName(m_search));
         ui::limitNodeWidth(m_searchValue, 150.f, .6f, .3f);
         m_searchValue->setColor(m_search == UI_SEARCH_DP ? kWhite : kWarnRed);
         if (m_onChange) m_onChange(m_glitch, m_search, m_secSolve);
@@ -679,7 +679,7 @@ protected:
     // Even so the popup can be taller than the screen -- GD's design height is 320 -- so
     // shrinkToFit scales it down to fit.
     static constexpr float kW = 340.f, kH = 260.f;
-    static constexpr float kModeY = -88.f, kDescY = -128.f, kCoinY = -164.f;   // from the top edge
+    static constexpr float kModeY = -92.f, kDescY = -129.f, kCoinY = -165.f;   // from the top edge
     static constexpr float kNoteY = 64.f, kStartY = 32.f;   // from the bottom edge
     static constexpr float kNoteRow = 14.f;   // the level's notes stack up from the bot note
 
@@ -765,7 +765,7 @@ protected:
             m_coins = g_uiCoins && m_facts.coins > 0;
         }
 
-        this->setTitle("Route Lab");
+        this->setTitle("Route Lab", "bigFont.fnt", .62f);
         auto* name = CCLabelBMFont::create(level->m_levelName.c_str(), "bigFont.fnt");
         ui::limitNodeWidth(name, 280.f, .45f, .1f);
         name->setColor(kRouteAccent);
@@ -776,6 +776,11 @@ protected:
         divider->setAnchorPoint({.5f, .5f});
         divider->setID("route-divider"_spr);
         ui::addChildAtPosition(m_mainLayer, divider, Anchor::Top, ccp(0, -63.f));
+        auto* workspace = CCLayerColor::create({12, 27, 45, 218}, kW - 28.f, 108.f);
+        workspace->ignoreAnchorPointForPosition(false);
+        workspace->setAnchorPoint({.5f, .5f});
+        workspace->setID("run-options-panel"_spr);
+        ui::addChildAtPosition(m_mainLayer, workspace, Anchor::Top, ccp(0, -125.f));
 
         const char* ids[UI_MODE_COUNT] = {"normal-button"_spr, "replay-button"_spr,
                                           "solve-button"_spr};
@@ -801,7 +806,7 @@ protected:
             this, menu_selector(Popup::onCoins), .6f);
         m_coinToggle->toggle(m_coins);
         m_coinToggle->setID("coins-toggle"_spr);
-        m_coinLabel = CCLabelBMFont::create(haveCoins ? "Coins" : "Coins: none in this level",
+        m_coinLabel = CCLabelBMFont::create(haveCoins ? "Include coins" : "No coins in this level",
                                             "bigFont.fnt");
         m_coinLabel->setScale(haveCoins ? .45f : .35f);
         m_coinLabel->setAnchorPoint({0.f, .5f});
@@ -830,7 +835,7 @@ protected:
         m_search = std::clamp(Mod::get()->getSavedValue<int>("play-search", UI_SEARCH_DP), 0,
                               UI_SEARCH_COUNT - 1);
         {
-            auto* spr = ButtonSprite::create("Options", "goldFont.fnt", "GJ_button_04.png", .55f);
+            auto* spr = ButtonSprite::create("Setup", "goldFont.fnt", "GJ_button_04.png", .55f);
             m_optBtn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(Popup::onOptions));
             m_optBtn->setID("options-button"_spr);
             ui::addChildAtPosition(m_buttonMenu, m_optBtn, Anchor::TopRight, ccp(-46.f, -22.f));
